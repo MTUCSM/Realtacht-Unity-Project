@@ -42,22 +42,24 @@ public class OVRExternalComposition : OVRComposition
 	public Camera foregroundCamera = null;
 	public GameObject backgroundCameraGameObject = null;
 	public Camera backgroundCamera = null;
+	// Android-only fields are [NonSerialized] so the editor and the Android player
+	// have the same serialized layout (Unity 6.6 refuses to build otherwise).
 #if OVR_ANDROID_MRC
 	private bool skipFrame = false;
 	private float fpsThreshold = 80.0f;
 	private bool isFrameSkipped = true;
-	public bool renderCombinedFrame = false;
-	public AudioListener audioListener;
-	public OVRMRAudioFilter audioFilter;
-	public RenderTexture[] mrcRenderTextureArray = new RenderTexture[2];
-	public int frameIndex;
-	public int lastMrcEncodeFrameSyncId;
+	[System.NonSerialized] public bool renderCombinedFrame = false;
+	[System.NonSerialized] public AudioListener audioListener;
+	[System.NonSerialized] public OVRMRAudioFilter audioFilter;
+	[System.NonSerialized] public RenderTexture[] mrcRenderTextureArray = new RenderTexture[2];
+	[System.NonSerialized] public int frameIndex;
+	[System.NonSerialized] public int lastMrcEncodeFrameSyncId;
 
 	// when rendererSupportsCameraRect is false, mrcRenderTextureArray would only store the background frame (regular width)
-	public RenderTexture[] mrcForegroundRenderTextureArray = new RenderTexture[2];
+	[System.NonSerialized] public RenderTexture[] mrcForegroundRenderTextureArray = new RenderTexture[2];
 
 	// this is used for moving MRC camera where we would need to be able to synchronize the camera position from the game with that on the client for composition
-	public double[] cameraPoseTimeArray = new double[2];
+	[System.NonSerialized] public double[] cameraPoseTimeArray = new double[2];
 #endif
 
 	public override OVRManager.CompositionMethod CompositionMethod() { return OVRManager.CompositionMethod.External; }

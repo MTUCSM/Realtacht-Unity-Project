@@ -54,7 +54,7 @@ To change the settings, add the `DesktopMouseSupport` component to a GameObject 
 
 | Platform | Build target | Notes |
 | --- | --- | --- |
-| Meta Quest | Android | Turn on the Oculus XR loader under *Project Settings → XR Plug-in Management → Android*. |
+| Meta Quest | Android | Turn on the Oculus XR loader under *Project Settings → XR Plug-in Management → Android*. Build with **Build → Meta Quest (APK)**. |
 | Desktop | Windows / macOS / Linux | Uses the mouse controls when no headset is detected. |
 | Web | WebGL | Uses the mouse or touch controls. Build with **Build → WebGL**. |
 
@@ -66,7 +66,7 @@ WebGL can't play Unity video clips, so web builds stream the 360° videos from `
 
 **Build → WebGL (GitHub Pages)** writes a smaller build to `Builds/GitHubPages` (about 265 MB) that GitHub Pages can host:
 
-1. Run `Tools/encode_web_videos.sh` (needs `ffmpeg`). It re-encodes the videos to 2048×1024 at about 80 MB each, into `Builds/WebVideos`. GitHub Pages rejects files over 100 MB and doesn't serve Git LFS files.
+1. Run `Tools/encode_videos.sh web` (needs `ffmpeg`). It re-encodes the videos to 2048×1024 at about 80 MB each, into `Builds/WebVideos`. GitHub Pages rejects files over 100 MB and doesn't serve Git LFS files.
 2. Run **Build → WebGL (GitHub Pages)**. This build:
    - uses the re-encoded videos;
    - turns on Decompression Fallback, so it works on any static host;
@@ -81,7 +81,27 @@ Command-line builds:
 ```sh
 Unity -batchmode -quit -projectPath . -buildTarget WebGL -executeMethod WebBuild.Build
 Unity -batchmode -quit -projectPath . -buildTarget WebGL -executeMethod WebBuild.BuildGitHubPages
+Unity -batchmode -quit -projectPath . -buildTarget Android -executeMethod QuestBuild.Build
 ```
+
+### Releases
+
+Publishing a GitHub release runs `.github/workflows/release.yml`. It does these builds in parallel:
+
+- **Meta Quest APK**, attached to the release as `RealtachtVR-Quest-<version>.apk`. The version comes from the release tag; a leading `v` is dropped. To keep the APK under GitHub's 2 GB limit for release files, CI re-encodes the videos at 4K, about 15 Mbps (`Tools/encode_videos.sh quest`).
+- **Web build**, published to [GitHub Pages](https://mtucsm.github.io/Realtacht-Unity-Project/) and attached to the release as a zip.
+
+You can also run the workflow from the **Actions** tab. A manual run publishes the web build and keeps the APK as a workflow artifact for 14 days.
+
+The workflow uses [GameCI](https://game.ci) and needs three repository secrets for a Unity Personal licence:
+
+| Secret | Value |
+| --- | --- |
+| `UNITY_LICENSE` | Contents of `Unity_lic.ulf`. Create it in Unity Hub under *Preferences → Licenses → Add → Get a free personal license*. On macOS it's saved to `/Library/Application Support/Unity/Unity_lic.ulf`. |
+| `UNITY_EMAIL` | Unity account email |
+| `UNITY_PASSWORD` | Unity account password |
+
+The APK is signed with a debug key that changes on every CI run. When installing a new release over an old one, uninstall the old one first.
 
 ## Project layout
 
@@ -91,7 +111,8 @@ Unity -batchmode -quit -projectPath . -buildTarget WebGL -executeMethod WebBuild
 | `Assets/AudioHandler.cs` | Switches between venues: the skybox, the video and which audio track is muted |
 | `Assets/DesktopMouseSupport.cs` | Mouse, keyboard and touch controls for Desktop and Web |
 | `Assets/WebGLVideoUrl.cs`, `Assets/Editor/` | Web build scripts: video streaming, GitHub Pages build |
-| `Tools/encode_web_videos.sh` | Re-encodes the videos to a smaller size for the web |
+| `Tools/encode_videos.sh` | Re-encodes the videos to smaller sizes for the web and Quest builds |
+| `.github/workflows/release.yml` | Builds the Quest APK and web version when a release is published |
 | `Assets/FaceCamera.cs` | Turns quads to face the camera |
 | `Assets/Ambisonic Tracks/` | Mastered ambisonic audio for each venue |
 | `Assets/*_360_GreenScreen_No_Audio.mp4` | 360° video for each venue (Git LFS) |

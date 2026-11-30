@@ -1,0 +1,198 @@
+# Builds the Meta Quest APK and the web version when a release is published.
+#
+#  - Quest: the APK is attached to the release.
+#  - Web:   the build is published to GitHub Pages (gh-pages branch) and a zip
+#           of it is attached to the release.
+#
+# Can also be run by hand from the Actions tab ("Run workflow"). That publishes
+# the web build and keeps the APK as a workflow artifact instead.
+#
+# Required repository secrets (Unity Personal licence):
+#   UNITY_LICENSE   contents of your Unity_lic.ulf file
+#   UNITY_EMAIL     Unity account email
+#   UNITY_PASSWORD  Unity account password
+
+name: Release builds
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-builds
+  cancel-in-progress: false
+
+env:
+  UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+  UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+  UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+  RELEASE_TAG: ${{ github.event.release.tag_name }}
+
+jobs:
+  web:
+    name: Web (GitHub Pages)
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Free disk space
+        uses: jlumbroso/free-disk-space@v2.0.0
+
+      - name: Check out
+        uses: actions/checkout@v7.0.1
+        with:
+          lfs: false
+
+      - name: List LFS files
+        run: |
+          git lfs ls-files -l | cut -d' ' -f1 | sort > .lfs-assets-id
+          git lfs ls-files -l -I '*.mp4' | cut -d' ' -f1 | sort > .video-ids
+
+      - name: Restore LFS cache
+        uses: actions/cache@v6.1.0
+        with:
+          path: .git/lfs
+          key: lfs-${{ hashFiles('.lfs-assets-id') }}
+
+      - name: Pull LFS files
+        run: git lfs pull
+
+      - name: Restore web videos
+        id: videos
+        uses: actions/cache@v6.1.0
+        with:
+          path: Builds/WebVideos
+          key: web-videos-${{ hashFiles('.video-ids', 'Tools/encode_videos.sh') }}
+
+      - name: Encode web videos
+        if: steps.videos.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
+          Tools/encode_videos.sh web
+
+      - name: Restore Library cache
+        uses: actions/cache@v6.1.0
+        with:
+          path: Library
+          key: Library-WebGL-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          restore-keys: Library-WebGL-
+
+      - name: Build
+        uses: game-ci/unity-builder@v6.0.0
+        with:
+          targetPlatform: WebGL
+          buildMethod: WebBuild.BuildGitHubPages
+          versioning: None
+          allowDirtyBuild: true
+
+      - name: Publish to GitHub Pages
+        uses: peaceiris/actions-gh-pages@v4.1.0
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./Builds/GitHubPages
+          publish_branch: gh-pages
+          # Replace the branch each time so old builds don't pile up in history.
+          force_orphan: true
+          commit_message: Publish web build ${{ github.event.release.tag_name || github.sha }}
+
+      - name: Attach web build to release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          (cd Builds/GitHubPages && zip -qr "$GITHUB_WORKSPACE/RealtachtVR-Web-$RELEASE_TAG.zip" .)
+          gh release upload "$RELEASE_TAG" "RealtachtVR-Web-$RELEASE_TAG.zip" --clobber
+
+  quest:
+    name: Meta Quest (APK)
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - name: Free disk space
+        uses: jlumbroso/free-disk-space@v2.0.0
+
+      - name: Check out
+        uses: actions/checkout@v7.0.1
+        with:
+          lfs: false
+
+      - name: List LFS files
+        run: |
+          git lfs ls-files -l | cut -d' ' -f1 | sort > .lfs-assets-id
+          git lfs ls-files -l -I '*.mp4' | cut -d' ' -f1 | sort > .video-ids
+
+      - name: Restore LFS cache
+        uses: actions/cache@v6.1.0
+        with:
+          path: .git/lfs
+          key: lfs-${{ hashFiles('.lfs-assets-id') }}
+
+      - name: Pull LFS files
+        run: git lfs pull
+
+      - name: Restore Quest videos
+        id: videos
+        uses: actions/cache@v6.1.0
+        with:
+          path: Builds/QuestVideos
+          key: quest-videos-${{ hashFiles('.video-ids', 'Tools/encode_videos.sh') }}
+
+      - name: Encode Quest videos
+        if: steps.videos.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
+          Tools/encode_videos.sh quest
+
+      # Keeps the APK under GitHub's 2 GB release-file limit. Only changes this
+      # checkout. The clips are already H.264, so Unity's own Android
+      # transcoding (slow, and it would make them bigger again) is turned off.
+      - name: Use Quest videos
+        run: |
+          cp Builds/QuestVideos/*.mp4 Assets/
+          for meta in Assets/*_360_GreenScreen_No_Audio*.mp4.meta; do
+            sed -i '/^    Android:/,/enableTranscoding:/ s/enableTranscoding: 1/enableTranscoding: 0/' "$meta"
+          done
+          du -ch Assets/*_360_GreenScreen_No_Audio*.mp4 | tail -1
+
+      - name: Work out version
+        id: version
+        run: |
+          version="${RELEASE_TAG#v}"
+          if [ -z "$version" ]; then version="0.0.0-dev.${GITHUB_SHA::7}"; fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Restore Library cache
+        uses: actions/cache@v6.1.0
+        with:
+          path: Library
+          key: Library-Android-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          restore-keys: Library-Android-
+
+      - name: Build
+        uses: game-ci/unity-builder@v6.0.0
+        with:
+          targetPlatform: Android
+          buildMethod: QuestBuild.Build
+          versioning: None
+          allowDirtyBuild: true
+          customParameters: -releaseVersion ${{ steps.version.outputs.version }} -androidVersionCode ${{ github.run_number }}
+
+      - name: Name APK
+        run: cp Builds/Android/RealtachtVR.apk "RealtachtVR-Quest-${{ steps.version.outputs.version }}.apk"
+
+      - name: Attach APK to release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$RELEASE_TAG" "RealtachtVR-Quest-${{ steps.version.outputs.version }}.apk" --clobber
+
+      - name: Keep APK as artifact
+        if: github.event_name != 'release'
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: RealtachtVR-Quest-${{ steps.version.outputs.version }}
+          path: RealtachtVR-Quest-${{ steps.version.outputs.version }}.apk
+          retention-days: 14

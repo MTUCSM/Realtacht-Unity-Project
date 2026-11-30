@@ -30,7 +30,7 @@ public static class WebBuild
 
     /// <summary>
     /// A smaller build that GitHub Pages can host:
-    ///  - uses the re-encoded videos from Tools/encode_web_videos.sh (each under 100 MB);
+    ///  - uses the re-encoded videos from Tools/encode_videos.sh web (each under 100 MB);
     ///  - turns on Decompression Fallback, because GitHub Pages can't be configured
     ///    to send the Content-Encoding header Unity's compressed files need;
     ///  - caps textures at 1024 px and strips the Quest controller and hand models.

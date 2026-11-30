@@ -24,7 +24,7 @@ public class WebGLVideoBuildProcessor : IProcessSceneWithReport, IPostprocessBui
 {
     /// <summary>
     /// If set, videos are copied from this folder (matched by file name) instead of
-    /// from Assets, e.g. the smaller re-encodes made by Tools/encode_web_videos.sh.
+    /// from Assets, e.g. the smaller re-encodes made by Tools/encode_videos.sh web.
     /// </summary>
     public static string VideoSourceDirectory;
 
@@ -115,7 +115,7 @@ public class WebGLVideoBuildProcessor : IProcessSceneWithReport, IPostprocessBui
             {
                 source = Path.Combine(VideoSourceDirectory, video.Key);
                 if (!File.Exists(source))
-                    throw new BuildFailedException($"Web video not found: {source}. Run Tools/encode_web_videos.sh first.");
+                    throw new BuildFailedException($"Web video not found: {source}. Run Tools/encode_videos.sh web first.");
             }
 
             string destination = Path.Combine(streamingAssets, video.Key);

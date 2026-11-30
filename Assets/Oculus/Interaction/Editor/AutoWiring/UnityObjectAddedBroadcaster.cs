@@ -71,7 +71,7 @@ namespace Oculus.Interaction.Editor
             ObjectFactory.componentWasAdded += handleComponentWasAdded;
             AssemblyReloadEvents.beforeAssemblyReload += handleBeforeAssemblyReload;
 
-            for (int idx = 0; idx < EditorSceneManager.loadedSceneCount; ++idx)
+            for (int idx = 0; idx < SceneManager.loadedSceneCount; ++idx)
             {
                 handleSceneOpened(EditorSceneManager.GetSceneAt(idx), OpenSceneMode.Additive);
             }
@@ -110,7 +110,7 @@ namespace Oculus.Interaction.Editor
                 return;
             }
 
-            if (!knownIds.Contains(selection.GetInstanceID()))
+            if (!knownIds.Contains(selection.GetHashCode()))
             {
                 AddInstanceIdsFromSubHierarchyToCache(knownIds, selection);
 
@@ -152,7 +152,7 @@ namespace Oculus.Interaction.Editor
         {
             foreach (var gameObject in subHierarchyRoots)
             {
-                cache.Add(gameObject.GetInstanceID());
+                cache.Add(gameObject.GetHashCode());
                 for (int idx = 0; idx < gameObject.transform.childCount; ++idx)
                 {
                     AddInstanceIdsFromSubHierarchyToCache(cache, gameObject.transform.GetChild(idx).gameObject);

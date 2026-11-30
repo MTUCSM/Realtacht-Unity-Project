@@ -392,12 +392,12 @@ namespace Oculus.Platform.Samples.VrHoops
 
 		public void AddNetworkBall(GameObject ball)
 		{
-			m_localBalls[ball.GetInstanceID()] = ball.AddComponent<P2PNetworkBall>();
+			m_localBalls[ball.GetHashCode()] = ball.AddComponent<P2PNetworkBall>();
 		}
 
 		public void RemoveNetworkBall(GameObject ball)
 		{
-			m_localBalls.Remove(ball.GetInstanceID());
+			m_localBalls.Remove(ball.GetHashCode());
 		}
 
 		void SendLocalBallTransforms()
@@ -413,7 +413,7 @@ namespace Oculus.Platform.Samples.VrHoops
 			foreach (var ball in m_localBalls.Values)
 			{
 				PackBool(ball.IsHeld(), sendBuffer, ref offset);
-				PackInt32(ball.gameObject.GetInstanceID(), sendBuffer, ref offset);
+				PackInt32(ball.gameObject.GetHashCode(), sendBuffer, ref offset);
 				PackVector3(ball.transform.localPosition, sendBuffer, ref offset);
 				PackVector3(ball.velocity, sendBuffer, ref offset);
 			}

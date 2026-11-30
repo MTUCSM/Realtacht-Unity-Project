@@ -210,7 +210,7 @@ namespace Oculus.Interaction.Demo
             List<MeshFilter> meshFilters = NonAlloc.GetMeshFiltersInChildren(rootObject);
             for (int i = 0; i < meshFilters.Count; i++)
             {
-                int id = meshFilters[i].GetInstanceID();
+                int id = meshFilters[i].GetHashCode();
                 if (!NonAlloc._blits.ContainsKey(id)) { NonAlloc._blits[id] = CreateMeshBlit(meshFilters[i]); }
                 NonAlloc._blits[id].Blit();
             }

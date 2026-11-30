@@ -223,7 +223,7 @@ namespace Oculus.Interaction.PoseDetection
                 this.AssertIsTrue(config.RelativeTo != RelativeTo.Head || Hmd != null,
                     $"One of the {AssertUtils.Nicify(nameof(FeatureConfigs))} is not relative to the head or the {nameof(Hmd)}");
             }
-            _jointDeltaConfig = new JointDeltaConfig(GetInstanceID(), allTrackedJoints);
+            _jointDeltaConfig = new JointDeltaConfig(GetHashCode(), allTrackedJoints);
 
 
             _lastUpdateTime = _timeProvider();

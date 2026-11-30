@@ -82,7 +82,7 @@ namespace Oculus.Interaction.PoseDetection
             this.AssertField(_transformFeatureConfigs, nameof(_transformFeatureConfigs));
             this.AssertField(_transformConfig, nameof(_transformConfig));
 
-            _transformConfig.InstanceId = GetInstanceID();
+            _transformConfig.InstanceId = GetHashCode();
             this.EndStart(ref _started);
         }
 

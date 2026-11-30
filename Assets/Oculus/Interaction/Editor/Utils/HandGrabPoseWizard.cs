@@ -34,15 +34,15 @@ namespace Oculus.Interaction.HandGrab.Editor
         [SerializeField]
         private Hand _hand;
         [SerializeField]
-        private int _handID = 0;
+        private EntityId _handID = EntityId.None;
         public Hand Hand
         {
             get
             {
-                if (_hand == null && _handID != 0)
+                if (_hand == null && _handID != EntityId.None)
                 {
-                    _hand = EditorUtility.InstanceIDToObject(_handID) as Hand;
-                    _handID = 0;
+                    _hand = EditorUtility.EntityIdToObject(_handID) as Hand;
+                    _handID = EntityId.None;
                 }
                 return _hand;
             }
@@ -51,11 +51,11 @@ namespace Oculus.Interaction.HandGrab.Editor
                 _hand = value;
                 if (_hand != null)
                 {
-                    _handID = value.GetInstanceID();
+                    _handID = value.GetEntityId();
                 }
                 else
                 {
-                    _handID = 0;
+                    _handID = EntityId.None;
                 }
             }
         }

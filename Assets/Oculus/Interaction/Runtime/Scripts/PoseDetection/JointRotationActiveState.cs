@@ -191,7 +191,7 @@ namespace Oculus.Interaction.PoseDetection
                 allTrackedJoints.Add(config.Feature);
                 _featureStates.Add(config, new JointRotationFeatureState());
             }
-            _jointDeltaConfig = new JointDeltaConfig(GetInstanceID(), allTrackedJoints);
+            _jointDeltaConfig = new JointDeltaConfig(GetHashCode(), allTrackedJoints);
 
 
             _lastUpdateTime = _timeProvider();

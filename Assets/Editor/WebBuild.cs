@@ -28,6 +28,7 @@ public static class WebBuild
     public static void Build()
     {
         RunBuild(GetArg("-customBuildPath") ?? OutputPath);
+        ReportSuccess();
     }
 
     /// <summary>
@@ -78,6 +79,17 @@ public static class WebBuild
         if (!Directory.Exists(Path.Combine(outputPath, "StreamingAssets")) ||
             !Directory.GetFiles(Path.Combine(outputPath, "StreamingAssets"), "*.mp4").Any())
             throw new BuildFailedException("No videos were copied into the build's StreamingAssets folder.");
+
+        ReportSuccess();
+    }
+
+    /// <summary>
+    /// GameCI (CI builds) only treats a custom build method as successful if the log
+    /// contains this exact text, which its own default build method prints.
+    /// </summary>
+    internal static void ReportSuccess()
+    {
+        Debug.Log("Build succeeded!");
     }
 
     private static void RunBuild(string outputPath)

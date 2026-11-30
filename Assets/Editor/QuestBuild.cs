@@ -69,5 +69,6 @@ public static class QuestBuild
 
         Debug.Log($"Quest build succeeded: {outputPath} ({new FileInfo(outputPath).Length / (1024 * 1024)} MB), " +
                   $"version {PlayerSettings.bundleVersion} ({PlayerSettings.Android.bundleVersionCode})");
+        WebBuild.ReportSuccess();
     }
 }

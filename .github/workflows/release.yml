@@ -98,7 +98,12 @@ jobs:
 
       - name: Build
         uses: game-ci/unity-builder@v6.0.0
+        env:
+          # Lets GameCI look up its CLI without hitting GitHub's anonymous API rate limit.
+          GITHUB_TOKEN: ${{ github.token }}
         with:
+          # Pinned so builds don't change when GameCI releases a new CLI.
+          cliVersion: v0.1.77
           targetPlatform: WebGL
           buildMethod: WebBuild.BuildGitHubPages
           versioning: None
@@ -197,7 +202,12 @@ jobs:
 
       - name: Build
         uses: game-ci/unity-builder@v6.0.0
+        env:
+          # Lets GameCI look up its CLI without hitting GitHub's anonymous API rate limit.
+          GITHUB_TOKEN: ${{ github.token }}
         with:
+          # Pinned so builds don't change when GameCI releases a new CLI.
+          cliVersion: v0.1.77
           targetPlatform: Android
           buildMethod: QuestBuild.Build
           versioning: None

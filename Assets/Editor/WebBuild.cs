@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 using System.Linq;
 using UnityEditor;
@@ -12,6 +13,7 @@ using UnityEngine;
 /// From the command line:
 ///   Unity -batchmode -quit -projectPath . -buildTarget WebGL -executeMethod WebBuild.Build
 ///   Unity -batchmode -quit -projectPath . -buildTarget WebGL -executeMethod WebBuild.BuildGitHubPages
+/// A -customBuildPath argument (passed by GameCI in CI) overrides the output folder.
 /// </summary>
 public static class WebBuild
 {
@@ -25,7 +27,7 @@ public static class WebBuild
     [MenuItem("Build/WebGL")]
     public static void Build()
     {
-        RunBuild(OutputPath);
+        RunBuild(GetArg("-customBuildPath") ?? OutputPath);
     }
 
     /// <summary>
@@ -39,6 +41,8 @@ public static class WebBuild
     [MenuItem("Build/WebGL (GitHub Pages)")]
     public static void BuildGitHubPages()
     {
+        string outputPath = GetArg("-customBuildPath") ?? GitHubPagesOutputPath;
+
         bool oldFallback = PlayerSettings.WebGL.decompressionFallback;
         var oldCompression = PlayerSettings.WebGL.compressionFormat;
         int oldMaxTextureSize = EditorUserBuildSettings.overrideMaxTextureSize;
@@ -48,28 +52,32 @@ public static class WebBuild
             PlayerSettings.WebGL.decompressionFallback = true;
             PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
             EditorUserBuildSettings.overrideMaxTextureSize = 1024;
-            WebGLVideoBuildProcessor.VideoSourceDirectory = WebVideosPath;
-            WebGLVideoBuildProcessor.StripVROnlyObjects = true;
+            VideoStreamingBuildProcessor.VideoSourceDirectory = WebVideosPath;
+            VideoStreamingBuildProcessor.StripVROnlyObjects = true;
 
-            RunBuild(GitHubPagesOutputPath);
+            RunBuild(outputPath);
         }
         finally
         {
             PlayerSettings.WebGL.decompressionFallback = oldFallback;
             PlayerSettings.WebGL.compressionFormat = oldCompression;
             EditorUserBuildSettings.overrideMaxTextureSize = oldMaxTextureSize;
-            WebGLVideoBuildProcessor.VideoSourceDirectory = null;
-            WebGLVideoBuildProcessor.StripVROnlyObjects = false;
+            VideoStreamingBuildProcessor.VideoSourceDirectory = null;
+            VideoStreamingBuildProcessor.StripVROnlyObjects = false;
         }
 
         // Stops GitHub Pages running the site through Jekyll.
-        File.WriteAllText(Path.Combine(GitHubPagesOutputPath, ".nojekyll"), "");
+        File.WriteAllText(Path.Combine(outputPath, ".nojekyll"), "");
 
-        var tooBig = Directory.GetFiles(GitHubPagesOutputPath, "*", SearchOption.AllDirectories)
+        var tooBig = Directory.GetFiles(outputPath, "*", SearchOption.AllDirectories)
             .Where(f => new FileInfo(f).Length > GitHubFileLimitBytes)
             .ToArray();
         if (tooBig.Length > 0)
             throw new BuildFailedException("Files over GitHub's 100 MB limit: " + string.Join(", ", tooBig));
+
+        if (!Directory.Exists(Path.Combine(outputPath, "StreamingAssets")) ||
+            !Directory.GetFiles(Path.Combine(outputPath, "StreamingAssets"), "*.mp4").Any())
+            throw new BuildFailedException("No videos were copied into the build's StreamingAssets folder.");
     }
 
     private static void RunBuild(string outputPath)
@@ -100,5 +108,14 @@ public static class WebBuild
             // Throwing makes a batch-mode build exit with a non-zero code.
             throw new BuildFailedException($"WebGL build failed: {summary.result}, {summary.totalErrors} errors");
         }
+    }
+
+    internal static string GetArg(string name)
+    {
+        string[] args = Environment.GetCommandLineArgs();
+        int index = Array.IndexOf(args, name);
+        return index >= 0 && index + 1 < args.Length && !string.IsNullOrWhiteSpace(args[index + 1])
+            ? args[index + 1]
+            : null;
     }
 }

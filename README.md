@@ -60,7 +60,7 @@ To change the settings, add the `DesktopMouseSupport` component to a GameObject 
 
 ### Web builds
 
-WebGL can't play Unity video clips, so web builds stream the 360° videos from `StreamingAssets` instead. This happens automatically at build time and doesn't change the scene.
+Web and Quest builds stream the 360° videos from `StreamingAssets` instead of building them in as Unity video clips. WebGL can't play video clips, and on Quest the headset plays the `.mp4` directly with hardware decoding. This happens automatically at build time and doesn't change the scene.
 
 **Build → WebGL** writes a full-quality build to `Builds/WebGL`, with the original 4K videos (about 2.5 GB). Its files are gzip-compressed, so the server must send `Content-Encoding: gzip` for `.gz` files.
 
@@ -110,7 +110,7 @@ The APK is signed with a debug key that changes on every CI run. When installing
 | `Assets/Scenes/SiamsaTire.unity` | Main scene |
 | `Assets/AudioHandler.cs` | Switches between venues: the skybox, the video and which audio track is muted |
 | `Assets/DesktopMouseSupport.cs` | Mouse, keyboard and touch controls for Desktop and Web |
-| `Assets/WebGLVideoUrl.cs`, `Assets/Editor/` | Web build scripts: video streaming, GitHub Pages build |
+| `Assets/StreamingVideoUrl.cs`, `Assets/Editor/` | Build scripts: video streaming, web, GitHub Pages and Quest builds |
 | `Tools/encode_videos.sh` | Re-encodes the videos to smaller sizes for the web and Quest builds |
 | `.github/workflows/release.yml` | Builds the Quest APK and web version when a release is published |
 | `Assets/FaceCamera.cs` | Turns quads to face the camera |

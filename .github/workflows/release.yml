@@ -110,7 +110,8 @@ jobs:
         uses: peaceiris/actions-gh-pages@v4.1.0
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_dir: ./Builds/GitHubPages
+          # GameCI's -customBuildPath for WebGL.
+          publish_dir: ./build/WebGL/WebGL
           publish_branch: gh-pages
           # Replace the branch each time so old builds don't pile up in history.
           force_orphan: true
@@ -121,7 +122,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          (cd Builds/GitHubPages && zip -qr "$GITHUB_WORKSPACE/RealtachtVR-Web-$RELEASE_TAG.zip" .)
+          (cd build/WebGL/WebGL && zip -qr "$GITHUB_WORKSPACE/RealtachtVR-Web-$RELEASE_TAG.zip" .)
           gh release upload "$RELEASE_TAG" "RealtachtVR-Web-$RELEASE_TAG.zip" --clobber
 
   quest:
@@ -180,17 +181,6 @@ jobs:
           path: Builds/QuestVideos
           key: quest-videos-${{ hashFiles('.video-ids', 'Tools/encode_videos.sh') }}
 
-      # Keeps the APK under GitHub's 2 GB release-file limit. Only changes this
-      # checkout. The clips are already H.264, so Unity's own Android
-      # transcoding (slow, and it would make them bigger again) is turned off.
-      - name: Use Quest videos
-        run: |
-          cp Builds/QuestVideos/*.mp4 Assets/
-          for meta in Assets/*_360_GreenScreen_No_Audio*.mp4.meta; do
-            sed -i '/^    Android:/,/enableTranscoding:/ s/enableTranscoding: 1/enableTranscoding: 0/' "$meta"
-          done
-          du -ch Assets/*_360_GreenScreen_No_Audio*.mp4 | tail -1
-
       - name: Work out version
         id: version
         run: |
@@ -217,7 +207,11 @@ jobs:
           customParameters: -releaseVersion ${{ steps.version.outputs.version }} -androidVersionCode ${{ github.run_number }}
 
       - name: Name APK
-        run: cp Builds/Android/RealtachtVR.apk "RealtachtVR-Quest-${{ steps.version.outputs.version }}.apk"
+        run: |
+          apk="$(find build/Android -name '*.apk' | head -1)"
+          test -n "$apk" || { echo "No APK found under build/Android" >&2; exit 1; }
+          ls -lh "$apk"
+          cp "$apk" "RealtachtVR-Quest-${{ steps.version.outputs.version }}.apk"
 
       - name: Attach APK to release
         if: github.event_name == 'release'

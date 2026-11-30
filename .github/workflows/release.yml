@@ -90,7 +90,8 @@ jobs:
           key: web-videos-${{ hashFiles('.video-ids', 'Tools/encode_videos.sh') }}
 
       - name: Restore Library cache
-        uses: actions/cache@v6.1.0
+        id: library
+        uses: actions/cache/restore@v6.1.0
         with:
           path: Library
           key: Library-WebGL-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
@@ -110,6 +111,15 @@ jobs:
           allowDirtyBuild: true
           # Only the v4 GameCI images exist for this Unity version.
           containerRegistryImageVersion: 4
+
+
+      # Saved even when the build fails, so the next run doesn't re-import the whole project.
+      - name: Save Library cache
+        if: always() && steps.library.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6.1.0
+        with:
+          path: Library
+          key: Library-WebGL-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
 
       - name: Publish to GitHub Pages
         uses: peaceiris/actions-gh-pages@v4.1.0
@@ -194,7 +204,8 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
       - name: Restore Library cache
-        uses: actions/cache@v6.1.0
+        id: library
+        uses: actions/cache/restore@v6.1.0
         with:
           path: Library
           key: Library-Android-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
@@ -215,6 +226,15 @@ jobs:
           # Only the v4 GameCI images exist for this Unity version.
           containerRegistryImageVersion: 4
           customParameters: -releaseVersion ${{ steps.version.outputs.version }} -androidVersionCode ${{ github.run_number }}
+
+
+      # Saved even when the build fails, so the next run doesn't re-import the whole project.
+      - name: Save Library cache
+        if: always() && steps.library.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6.1.0
+        with:
+          path: Library
+          key: Library-Android-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
 
       - name: Name APK
         run: |

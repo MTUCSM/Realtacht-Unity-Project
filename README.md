@@ -10,6 +10,8 @@ The music is performed by the **Bruach Traditional Irish Music Ensemble** of **M
 
 The app runs on Meta Quest headsets. It also runs on Desktop and Web, using the mouse or touch.
 
+**▶ [Try it in your browser](https://mtucsm.github.io/Realtacht-Unity-Project/)**
+
 ## Requirements
 
 - **Unity 6000.6.11f1** (Unity 6.6)
@@ -54,7 +56,32 @@ To change the settings, add the `DesktopMouseSupport` component to a GameObject 
 | --- | --- | --- |
 | Meta Quest | Android | Turn on the Oculus XR loader under *Project Settings → XR Plug-in Management → Android*. |
 | Desktop | Windows / macOS / Linux | Uses the mouse controls when no headset is detected. |
-| Web | WebGL | Uses the mouse or touch controls. |
+| Web | WebGL | Uses the mouse or touch controls. Build with **Build → WebGL**. |
+
+### Web builds
+
+WebGL can't play Unity video clips, so web builds stream the 360° videos from `StreamingAssets` instead. This happens automatically at build time and doesn't change the scene.
+
+**Build → WebGL** writes a full-quality build to `Builds/WebGL`, with the original 4K videos (about 2.5 GB). Its files are gzip-compressed, so the server must send `Content-Encoding: gzip` for `.gz` files.
+
+**Build → WebGL (GitHub Pages)** writes a smaller build to `Builds/GitHubPages` (about 265 MB) that GitHub Pages can host:
+
+1. Run `Tools/encode_web_videos.sh` (needs `ffmpeg`). It re-encodes the videos to 2048×1024 at about 80 MB each, into `Builds/WebVideos`. GitHub Pages rejects files over 100 MB and doesn't serve Git LFS files.
+2. Run **Build → WebGL (GitHub Pages)**. This build:
+   - uses the re-encoded videos;
+   - turns on Decompression Fallback, so it works on any static host;
+   - caps textures at 1024 px;
+   - leaves out the Quest controller and hand models.
+
+   Project settings are restored after the build.
+3. Publish the contents of `Builds/GitHubPages` (including `.nojekyll`) to the branch GitHub Pages serves, for example `gh-pages`.
+
+Command-line builds:
+
+```sh
+Unity -batchmode -quit -projectPath . -buildTarget WebGL -executeMethod WebBuild.Build
+Unity -batchmode -quit -projectPath . -buildTarget WebGL -executeMethod WebBuild.BuildGitHubPages
+```
 
 ## Project layout
 
@@ -63,6 +90,8 @@ To change the settings, add the `DesktopMouseSupport` component to a GameObject 
 | `Assets/Scenes/SiamsaTire.unity` | Main scene |
 | `Assets/AudioHandler.cs` | Switches between venues: the skybox, the video and which audio track is muted |
 | `Assets/DesktopMouseSupport.cs` | Mouse, keyboard and touch controls for Desktop and Web |
+| `Assets/WebGLVideoUrl.cs`, `Assets/Editor/` | Web build scripts: video streaming, GitHub Pages build |
+| `Tools/encode_web_videos.sh` | Re-encodes the videos to a smaller size for the web |
 | `Assets/FaceCamera.cs` | Turns quads to face the camera |
 | `Assets/Ambisonic Tracks/` | Mastered ambisonic audio for each venue |
 | `Assets/*_360_GreenScreen_No_Audio.mp4` | 360° video for each venue (Git LFS) |

@@ -52,7 +52,8 @@ jobs:
           git lfs ls-files -l -I '*.mp4' | cut -d' ' -f1 | sort > .video-ids
 
       - name: Restore LFS cache
-        uses: actions/cache@v6.1.0
+        id: lfs
+        uses: actions/cache/restore@v6.1.0
         with:
           path: .git/lfs
           key: lfs-${{ hashFiles('.lfs-assets-id') }}
@@ -60,9 +61,17 @@ jobs:
       - name: Pull LFS files
         run: git lfs pull
 
+      # Saved straight away (not at job end) so a failed build doesn't lose it.
+      - name: Save LFS cache
+        if: steps.lfs.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6.1.0
+        with:
+          path: .git/lfs
+          key: lfs-${{ hashFiles('.lfs-assets-id') }}
+
       - name: Restore web videos
         id: videos
-        uses: actions/cache@v6.1.0
+        uses: actions/cache/restore@v6.1.0
         with:
           path: Builds/WebVideos
           key: web-videos-${{ hashFiles('.video-ids', 'Tools/encode_videos.sh') }}
@@ -72,6 +81,13 @@ jobs:
         run: |
           sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
           Tools/encode_videos.sh web
+
+      - name: Save web videos
+        if: steps.videos.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6.1.0
+        with:
+          path: Builds/WebVideos
+          key: web-videos-${{ hashFiles('.video-ids', 'Tools/encode_videos.sh') }}
 
       - name: Restore Library cache
         uses: actions/cache@v6.1.0
@@ -87,6 +103,8 @@ jobs:
           buildMethod: WebBuild.BuildGitHubPages
           versioning: None
           allowDirtyBuild: true
+          # Only the v4 GameCI images exist for this Unity version.
+          containerRegistryImageVersion: 4
 
       - name: Publish to GitHub Pages
         uses: peaceiris/actions-gh-pages@v4.1.0
@@ -125,7 +143,8 @@ jobs:
           git lfs ls-files -l -I '*.mp4' | cut -d' ' -f1 | sort > .video-ids
 
       - name: Restore LFS cache
-        uses: actions/cache@v6.1.0
+        id: lfs
+        uses: actions/cache/restore@v6.1.0
         with:
           path: .git/lfs
           key: lfs-${{ hashFiles('.lfs-assets-id') }}
@@ -133,9 +152,17 @@ jobs:
       - name: Pull LFS files
         run: git lfs pull
 
+      # Saved straight away (not at job end) so a failed build doesn't lose it.
+      - name: Save LFS cache
+        if: steps.lfs.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6.1.0
+        with:
+          path: .git/lfs
+          key: lfs-${{ hashFiles('.lfs-assets-id') }}
+
       - name: Restore Quest videos
         id: videos
-        uses: actions/cache@v6.1.0
+        uses: actions/cache/restore@v6.1.0
         with:
           path: Builds/QuestVideos
           key: quest-videos-${{ hashFiles('.video-ids', 'Tools/encode_videos.sh') }}
@@ -145,6 +172,13 @@ jobs:
         run: |
           sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
           Tools/encode_videos.sh quest
+
+      - name: Save Quest videos
+        if: steps.videos.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6.1.0
+        with:
+          path: Builds/QuestVideos
+          key: quest-videos-${{ hashFiles('.video-ids', 'Tools/encode_videos.sh') }}
 
       # Keeps the APK under GitHub's 2 GB release-file limit. Only changes this
       # checkout. The clips are already H.264, so Unity's own Android
@@ -178,6 +212,8 @@ jobs:
           buildMethod: QuestBuild.Build
           versioning: None
           allowDirtyBuild: true
+          # Only the v4 GameCI images exist for this Unity version.
+          containerRegistryImageVersion: 4
           customParameters: -releaseVersion ${{ steps.version.outputs.version }} -androidVersionCode ${{ github.run_number }}
 
       - name: Name APK
